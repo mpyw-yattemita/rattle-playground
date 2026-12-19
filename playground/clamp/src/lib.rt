@@ -1,0 +1,17 @@
+#![targets("x86_64-linux")]
+
+// The result stays in [low, high], and is x when x is already there.
+#[total]
+pub fn clamp(x: u32, low: u32, high: u32) -> u32
+    requires { low ≤ high }
+    ensures bounded { low ≤ result × result ≤ high }
+    ensures kept { low ≤ x → x ≤ high → result ≡ x }
+{
+    if x < low {
+        low
+    } else if x > high {
+        high
+    } else {
+        x
+    }
+}

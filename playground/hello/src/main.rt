@@ -1,0 +1,9 @@
+#![dialect(Rust)]
+
+// The Rust dialect: Rattle proves only that this is safe. It may still panic.
+fn main() {
+    let words = ["rattle", "proves", "bytes"];
+    for (i, word) in words.iter().enumerate() {
+        println!("{}: {}", i, word);
+    }
+}

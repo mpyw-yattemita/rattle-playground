@@ -1,0 +1,44 @@
+# Host tasks. Everything that runs Rattle's code runs in the linux/amd64 container,
+# and with no network except `fetch`, which only downloads.
+
+[env]
+IMAGE = "rattle-playground"
+# The cargo registry and the Bazel cache outlive the containers in these volumes.
+DOCKER_RUN = """docker run --rm \
+  -v {{config_root}}:/work \
+  -v rattle-cargo-registry:/opt/cargo/registry \
+  -v rattle-bazel-cache:/root/.cache/bazel \
+  -e CARGO_NET_OFFLINE=true"""
+
+[tasks.image]
+description = "Build the container image"
+run = "docker build --platform linux/amd64 -t $IMAGE docker"
+
+[tasks.fetch]
+description = "Download the crates that bootstrap.sh needs (network on, runs no Rattle code)"
+depends = ["image"]
+run = """
+$DOCKER_RUN -e CARGO_NET_OFFLINE=false -w /work/vendor/rattle/antt $IMAGE cargo fetch --locked
+"""
+
+[tasks.bootstrap]
+shell = "bash -c"
+description = "Build vendor/rattle/rattle/build/rattle in the background (hours). Follow it with `mise run logs`"
+depends = ["fetch"]
+run = """
+docker rm -f rattle-bootstrap >/dev/null 2>&1 || true
+${DOCKER_RUN/--rm/-d --name rattle-bootstrap} --network none -w /work/vendor/rattle/rattle $IMAGE \
+  bash -c './bootstrap.sh ${REBUILD:+build/rattle}'
+"""
+
+[tasks.logs]
+description = "Follow the bootstrap's output"
+run = "docker logs -f rattle-bootstrap"
+
+[tasks.shell]
+description = "Open a shell in the container, with no network"
+run = "$DOCKER_RUN -it --network none $IMAGE bash"
+
+[tasks.rattle]
+description = "Run the bootstrapped compiler, as in `mise run rattle -- build --unproved playground/hello`"
+run = "$DOCKER_RUN --network none $IMAGE /work/vendor/rattle/rattle/build/rattle"

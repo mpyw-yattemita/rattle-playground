@@ -1,0 +1,7 @@
+"""The playground's Bazel module. It uses Rattle's rules from the submodule, like vendor/rattle/rattle/tests/outside."""
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../vendor/rattle/rattle",
+)
